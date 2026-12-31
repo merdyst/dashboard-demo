@@ -255,6 +255,7 @@ export default function App() {
   const [sortDir, setSortDir] = useState("asc");
   const [loading, setLoading] = useState(true);
   const [synced, setSynced] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const isFirstLoad = useRef(true);
   const lastSavedRef = useRef("");
   const typingRef = useRef(false);
@@ -332,7 +333,7 @@ export default function App() {
         lastSavedRef.current = JSON.stringify(res.data.record);
         setSynced(true);
       })
-      .catch(() => { setSynced(true); })
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, [applyRecord]);
 
@@ -358,6 +359,9 @@ export default function App() {
       if (typingRef.current || remoteUpdateRef.current) return;
       axios.get(BIN_URL, { headers: HEADERS })
         .then(res => {
+          // 처음 불러오기에 실패했어도, 다시 읽기에 성공한 뒤에는 저장합니다.
+          setSynced(true);
+          setLoadFailed(false);
           const newData = JSON.stringify(res.data.record);
           if (newData === lastSavedRef.current) return;
           remoteUpdateRef.current = true;
@@ -595,6 +599,12 @@ export default function App() {
             {darkMode ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
           </button>
         </header>
+
+        {loadFailed && (
+          <p role="alert" style={{ ...TY.footnote, color: c.danger, marginBottom: SP.md }}>
+            저장된 데이터를 불러오지 못했습니다. 연결될 때까지 저장하지 않습니다.
+          </p>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-4" style={{ gap: SP.md }}>
 
